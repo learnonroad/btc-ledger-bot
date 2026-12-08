@@ -1,132 +1,42 @@
 [
   {
-    "timestamp": "2026-12-01T18:30:00.000Z",
-    "pair": "RAY/BTC",
-    "action": "buy",
-    "qty": "13333.730388137714",
-    "price": "0.000022431832",
-    "fees": "0.0009",
-    "totalCost": "0.3",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
-  },
-  {
-    "timestamp": "2026-12-01T19:15:00.000Z",
-    "pair": "SOL/BTC",
-    "action": "buy",
-    "qty": "246.173814586019",
-    "price": "0.001215745996",
-    "fees": "0.000900556157",
-    "totalCost": "0.30018538556",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
-  },
-  {
-    "timestamp": "2026-12-01T22:30:00.000Z",
-    "pair": "RAY/BTC",
-    "action": "sell",
-    "qty": "13333.730388137714",
-    "price": "0.000022137434",
-    "fees": "0.00088552373",
-    "totalCost": "0.294289052711",
-    "reason": "exit: trend flip, trailing stop, or hard stop (see STRATEGY.md)"
-  },
-  {
-    "timestamp": "2026-12-02T03:00:00.000Z",
-    "pair": "SOL/BTC",
-    "action": "sell",
-    "qty": "246.173814586019",
-    "price": "0.00120888329",
-    "fees": "0.000892786233",
-    "totalCost": "0.296702624655",
-    "reason": "exit: trend flip, trailing stop, or hard stop (see STRATEGY.md)"
-  },
-  {
     "timestamp": "2026-12-02T05:30:00.000Z",
     "pair": "RAY/BTC",
     "action": "buy",
-    "qty": "13175.320940283929",
+    "qty": "13297.574964245261",
     "price": "0.000022492823",
-    "fees": "0.000891725663",
-    "totalCost": "0.297241887541",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
+    "fees": "0.0009",
+    "totalCost": "0.3",
+    "reason": "trend entry (C1): strongest qualifier, fast EMA above slow EMA, lookback momentum above the fee hurdle, calm vol regime"
   },
   {
     "timestamp": "2026-12-02T19:30:00.000Z",
     "pair": "RAY/BTC",
     "action": "sell",
-    "qty": "13175.320940283929",
+    "qty": "13297.574964245261",
     "price": "0.000022385822",
-    "fees": "0.000884821169",
-    "totalCost": "0.294055568193",
+    "fees": "0.000893031439",
+    "totalCost": "0.296784114742",
     "reason": "exit: trend flip, trailing stop, or hard stop (see STRATEGY.md)"
   },
   {
     "timestamp": "2026-12-03T04:45:00.000Z",
     "pair": "RAY/BTC",
     "action": "buy",
-    "qty": "13099.138236006102",
+    "qty": "13220.685359327171",
     "price": "0.000022550883",
-    "fees": "0.000888857976",
-    "totalCost": "0.296285991737",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
+    "fees": "0.000897105704",
+    "totalCost": "0.299035234422",
+    "reason": "trend entry (C1): strongest qualifier, fast EMA above slow EMA, lookback momentum above the fee hurdle, calm vol regime"
   },
   {
     "timestamp": "2026-12-03T05:45:00.000Z",
     "pair": "RAY/BTC",
     "action": "sell",
-    "qty": "13099.138236006102",
+    "qty": "13220.685359327171",
     "price": "0.000022308216",
-    "fees": "0.000876655216",
-    "totalCost": "0.291341749966",
+    "fees": "0.000884789714",
+    "totalCost": "0.294045114949",
     "reason": "exit: trend flip, trailing stop, or hard stop (see STRATEGY.md)"
-  },
-  {
-    "timestamp": "2026-12-03T09:15:00.000Z",
-    "pair": "ETH/BTC",
-    "action": "buy",
-    "qty": "10.457716880578",
-    "price": "0.028105399525",
-    "fees": "0.000884408158",
-    "totalCost": "0.294802719206",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
-  },
-  {
-    "timestamp": "2026-12-03T09:45:00.000Z",
-    "pair": "RAY/BTC",
-    "action": "buy",
-    "qty": "12994.811647774049",
-    "price": "0.000022610861",
-    "fees": "0.000884124012",
-    "totalCost": "0.294708003901",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
-  },
-  {
-    "timestamp": "2026-12-03T10:15:00.000Z",
-    "pair": "SOL/BTC",
-    "action": "buy",
-    "qty": "241.188755052455",
-    "price": "0.001230690543",
-    "fees": "0.000893165657",
-    "totalCost": "0.297721885578",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
-  },
-  {
-    "timestamp": "2026-12-03T16:00:00.000Z",
-    "pair": "RAY/BTC",
-    "action": "sell",
-    "qty": "12994.811647774049",
-    "price": "0.000024263891",
-    "fees": "0.000945914081",
-    "totalCost": "0.314358779306",
-    "reason": "exit: trend flip, trailing stop, or hard stop (see STRATEGY.md)"
-  },
-  {
-    "timestamp": "2026-12-03T19:00:00.000Z",
-    "pair": "RAY/BTC",
-    "action": "buy",
-    "qty": "12713.225127046732",
-    "price": "0.000024483904",
-    "fees": "0.000936618005",
-    "totalCost": "0.312206001546",
-    "reason": "trend entry: fast EMA above slow EMA and lookback momentum above the fee hurdle"
   }
 ]

@@ -75,3 +75,35 @@ fitting would be overfitting.
 - Malformed/empty input lines are answered {"action":"hold"}; the bot exits cleanly at EOF.
 - trades.json in the repo root is the harness engine's fill log of the chosen parameters
   on the practice window (13 fills).
+
+## C1 revision (2026-12-08, branch `btc-v2` — built and verified locally, NOT submitted)
+
+Change: v1 plus exactly two rules, selected by a historical backtest over 245
+non-overlapping 72-hour windows of real Binance 15-minute candles (2024-12 → 2026-12;
+full report in the project folder, `historical-backtest-report.md`):
+
+1. **Concentration** — at most one position across all assets; enter only when the whole
+   book is flat and this asset is the strongest qualifier (highest 12-candle momentum
+   among assets meeting every entry condition on their own last candle; comparisons use
+   only candles already seen, so the rule is causal in the line stream).
+2. **Volatility-regime filter** — skip an entry while the asset's realised volatility
+   (population stdev of the last 24 log returns) is in the top tercile of the vol values
+   observed so far in the run.
+
+Backtest headline (245 windows, v1 → C1): median score 0.9648 → 0.9826, p10 0.9239 →
+0.9614, head-to-head 82.9%, avg drawdown 2.70% → 1.37%; held-out newer half still wins
+(median 0.9840 / p10 0.9661). Adoption bar was pre-registered (median up, p10 not worse).
+
+Kit verification of the C1 code (real kit engine, this branch):
+- `makefun grade-local --driver process` on the practice window: **score 0.9767 BTC**
+  (final 0.9918, worst drawdown 1.5265%, **4 filled trades**, 0 rejected, replay/L1
+  reproduced) — below v1's 1.0223 on this single trending window, as expected and
+  accepted: C1 was chosen for robustness across 245 windows, not for this one.
+- Eligibility sanity: 4 filled trades ≥ the 1-trade minimum — the zero-trade
+  prize-ineligibility trap does not bite on the practice window.
+- `node main.ts` and `node bot.mjs` answers are byte-identical over all 864 practice
+  lines, with identical fills; trades.json regenerated from the harness engine's fill
+  log (4 fills).
+- Kit `check` was run on this commit without a transcript bundle: every non-transcript
+  check passes; the transcript-bundle step remains for submission time (no bundle was
+  made and nothing was submitted or pushed).

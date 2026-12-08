@@ -19,13 +19,21 @@
 //     giving back gains hurts exactly as much as never making them: this bot would rather sit
 //     in BTC than chase a weak move.
 //
-// The strategy (per asset, independent state; see STRATEGY.md for the full note):
+// The strategy (see STRATEGY.md for the full note):
 //   - Trend: fast and slow EMAs of the close. A position may only be opened while the fast EMA
 //     is above the slow EMA (the asset is beating BTC on trend).
 //   - Momentum hurdle: the close must also be up at least MOM_TH over the last MOM_LB candles,
 //     so a fresh entry starts with enough motion to clear the round-trip fee.
-//   - Size: BUY_PCT of total holdings per entry, one position per asset at a time, so at most
-//     three positions and always a BTC reserve.
+//   - Concentration (C1): at most one position across all three assets. An entry needs the
+//     whole book flat (nothing held, no buy in flight) and this asset to be the strongest
+//     qualifier: no other asset that met every entry condition on its own last candle may
+//     have higher MOM_LB momentum. Cross-asset comparisons only ever use candles already
+//     seen, so the rule is causal in the line stream.
+//   - Volatility-regime filter (C1): an entry is skipped while the asset's realised
+//     volatility over the last VOL_LB returns sits in the top tercile of the vol values
+//     observed so far in this run — entries are for calm regimes, not for chop.
+//   - Size: BUY_PCT of total holdings per entry; with concentration, at most one position
+//     and always a BTC reserve.
 //   - Exits (sell 100%): the trend flips (fast EMA below slow EMA), a trailing stop once the
 //     close falls TRAIL below the highest close since entry, or a hard stop STOP below the
 //     fill price. After an exit the asset cools down for COOLDOWN candles before re-entry.
@@ -37,13 +45,15 @@
 const STEP_MS = 15 * 60_000;
 const HOLD = '{"action":"hold"}';
 
-// Strategy parameters (kept together so a variant is one edit; tuned on the practice window
-// only as far as robustness allows — the scored window is recorded after entries close).
+// Strategy parameters (kept together so a variant is one edit). The C1 rule changes
+// (concentration, vol filter) were selected by backtesting across 245 historical 72-hour
+// windows, not by fitting the practice window — see STRATEGY.md.
 const FAST = 12; // fast EMA period, in candles
 const SLOW = 48; // slow EMA period, in candles
 const WARMUP = 64; // candles before the first entry on an asset
 const MOM_LB = 12; // momentum lookback, in candles
 const MOM_TH = 0.008; // minimum lookback return to enter (0.8%)
+const VOL_LB = 24; // realised-volatility lookback, in returns (VOL_LB + 1 closes)
 const BUY_PCT = 30; // percent of total holdings spent per entry
 const TRAIL = 0.025; // trailing stop: sell when close falls 2.5% under the peak close since entry
 const STOP = 0.02; // hard stop: sell when close falls 2% under the fill price
@@ -59,6 +69,9 @@ interface AssetState {
   entryPrice: number; // open of the candle at which the open position filled (0 when flat)
   peakClose: number; // highest close since the open position filled
   sinceExit: number; // candles since the last filled exit (large when never traded)
+  volHist: number[]; // realised-vol values computed so far this run, in order
+  mom: number | null; // MOM_LB momentum at this asset's last candle (null before it exists)
+  ready: boolean; // every entry condition met on this asset's own last candle
 }
 
 const states = new Map<string, AssetState>();
@@ -76,6 +89,9 @@ function stateOf(asset: string): AssetState {
       entryPrice: 0,
       peakClose: 0,
       sinceExit: Number.MAX_SAFE_INTEGER,
+      volHist: [],
+      mom: null,
+      ready: false,
     };
     states.set(asset, s);
   }
@@ -127,7 +143,7 @@ function decide(line: string): string {
   // Indicators on closes only (open/close are the only prices anything fills or marks at).
   s.seen += 1;
   s.closes.push(closeF);
-  if (s.closes.length > MOM_LB + 1) s.closes.shift();
+  if (s.closes.length > VOL_LB + 1) s.closes.shift();
   if (s.seen === 1) {
     s.emaFast = closeF;
     s.emaSlow = closeF;
@@ -137,6 +153,49 @@ function decide(line: string): string {
   }
   if (!s.held && s.sinceExit !== Number.MAX_SAFE_INTEGER) s.sinceExit += 1;
   if (s.held && closeF > s.peakClose) s.peakClose = closeF;
+
+  // Momentum over the last MOM_LB candles, kept on the state: the concentration rule
+  // compares it against the other assets' values from their own last candles.
+  if (s.closes.length > MOM_LB) {
+    const past = s.closes[s.closes.length - 1 - MOM_LB];
+    s.mom = past > 0 ? closeF / past - 1 : null;
+  } else {
+    s.mom = null;
+  }
+
+  // Realised volatility: population standard deviation of the last VOL_LB log returns.
+  // Each value joins this asset's in-run history; the entry filter below blocks while the
+  // current value is in the top tercile of that history (strictly above its 2/3
+  // nearest-rank quantile).
+  let volBlocked = false;
+  if (s.closes.length > VOL_LB) {
+    let mean = 0;
+    const rets: number[] = [];
+    for (let i = s.closes.length - VOL_LB; i < s.closes.length; i++) {
+      const r = Math.log(s.closes[i] / s.closes[i - 1]);
+      rets.push(r);
+      mean += r;
+    }
+    mean /= VOL_LB;
+    let sq = 0;
+    for (const r of rets) sq += (r - mean) * (r - mean);
+    const vol = Math.sqrt(sq / VOL_LB);
+    s.volHist.push(vol);
+    const sorted = [...s.volHist].sort((a, b) => a - b);
+    volBlocked = vol > sorted[Math.ceil((2 / 3) * sorted.length) - 1];
+  }
+
+  // Whether this asset, on this candle, meets every entry condition of its own: flat,
+  // warmed up, out of cooldown, trend up, momentum over the hurdle, calm vol regime.
+  // Other assets read this (with s.mom) when the concentration rule compares qualifiers.
+  s.ready =
+    !s.held &&
+    s.seen >= WARMUP &&
+    s.sinceExit > COOLDOWN &&
+    s.mom !== null &&
+    s.emaFast > s.emaSlow &&
+    s.mom > MOM_TH &&
+    !volBlocked;
 
   // One order in flight per asset: while an order waits to fill, hold.
   if (s.pending !== null) return HOLD;
@@ -152,18 +211,18 @@ function decide(line: string): string {
     return HOLD;
   }
 
-  // Flat: look for an entry.
-  if (s.seen < WARMUP) return HOLD;
-  if (s.sinceExit <= COOLDOWN) return HOLD;
-  if (s.closes.length < MOM_LB + 1) return HOLD;
-  const past = s.closes[s.closes.length - 1 - MOM_LB];
-  if (!(past > 0)) return HOLD;
-  const momentum = closeF / past - 1;
-  if (s.emaFast > s.emaSlow && momentum > MOM_TH) {
-    s.pending = { side: 'buy', t: t as number };
-    return `{"action":"buy","pct":${BUY_PCT}}`;
+  // Flat: look for an entry. This asset must be ready on its own conditions (s.ready,
+  // computed above), the whole book must be flat — concentration allows one position
+  // across all assets, and a buy already in flight on another asset commits the book —
+  // and no other asset that was ready on its own last candle may be stronger.
+  if (!s.ready || s.mom === null) return HOLD;
+  for (const other of states.values()) {
+    if (other === s) continue;
+    if (other.held || (other.pending !== null && other.pending.side === 'buy')) return HOLD;
+    if (other.ready && other.mom !== null && other.mom > s.mom) return HOLD;
   }
-  return HOLD;
+  s.pending = { side: 'buy', t: t as number };
+  return `{"action":"buy","pct":${BUY_PCT}}`;
 }
 
 /** Every line of stdin, split on "\n" alone and decoded as UTF-8, each answered in lockstep. */

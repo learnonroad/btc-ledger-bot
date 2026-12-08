@@ -11,11 +11,18 @@ decision line out on stdout (`hold`, or `buy`/`sell` with a percent of total hol
 Orders fill at the next candle's open with a 0.3% fee; the score is the final BTC times
 one minus the worst drawdown, so the bot is deliberately selective — trend following
 (EMA 12/48) with a 0.8% momentum hurdle over the fee, 30% position sizes, and 2–2.5%
-stops. See [STRATEGY.md](STRATEGY.md) for the full strategy note and limitations.
+stops. This C1 version adds two rules chosen by backtesting across 245 historical
+72-hour windows (not by fitting the practice window): **concentration** — at most one
+position at a time, always the strongest qualifying asset — and a **volatility-regime
+filter** that skips entries while realised volatility sits in its top in-run tercile.
+Across those windows C1's median score was 0.9826 vs the previous version's 0.9648, with
+the worst decile improving from 0.9239 to 0.9614. See [STRATEGY.md](STRATEGY.md) for
+the full strategy note, the backtest, and the limitations.
 
 On the kit's practice window (2026-12-01 → 2026-12-04, graded with the harness's own
-engine): final BTC **1.0452**, worst drawdown **2.19%**, score **1.0223 BTC**, 13 filled
-trades. `trades.json` holds those 13 fills.
+engine): final BTC **0.9918**, worst drawdown **1.53%**, score **0.9767 BTC**, 4 filled
+trades — below the previous version's 1.0223 on this single window; STRATEGY.md explains
+why C1 was kept anyway. `trades.json` holds those 4 fills.
 
 ## Run it
 
